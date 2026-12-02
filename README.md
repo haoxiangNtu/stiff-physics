@@ -17,7 +17,7 @@ Run it yourself:
 ```bash
 git clone https://github.com/haoxiangNtu/stiff-physics.git
 cd stiff-physics
-pip install https://github.com/haoxiangNtu/stiff-physics/releases/download/v0.8.5.5/stiff_physics-0.8.5.5-cp311-cp311-linux_x86_64.whl polyscope scipy h5py
+pip install https://github.com/haoxiangNtu/stiff-physics/releases/download/v0.9.0/stiff_physics-0.9.0-cp311-cp311-linux_x86_64.whl "polyscope>=2.4,<2.6" scipy h5py
 PYTHONPATH=. python examples/case_replay_user_gui.py
 ```
 
@@ -35,7 +35,10 @@ PYTHONPATH=. python examples/case_replay_user_gui.py
 ### 1. Install the engine (from GitHub Release)
 
 ```bash
-pip install https://github.com/haoxiangNtu/stiff-physics/releases/download/v0.8.5.5/stiff_physics-0.8.5.5-cp311-cp311-linux_x86_64.whl
+# Python 3.11:
+pip install https://github.com/haoxiangNtu/stiff-physics/releases/download/v0.9.0/stiff_physics-0.9.0-cp311-cp311-linux_x86_64.whl
+# Python 3.12:
+# pip install https://github.com/haoxiangNtu/stiff-physics/releases/download/v0.9.0/stiff_physics-0.9.0-cp312-cp312-linux_x86_64.whl
 ```
 
 > **Two release tracks.** `v0.7.x` is the latest (performance) line shown above.
