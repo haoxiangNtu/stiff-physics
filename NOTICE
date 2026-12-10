@@ -5,7 +5,7 @@ Stiff-GIPC is primarily distributed under the Mozilla Public License Version 2.0
 (MPL-2.0, see LICENSE). Under MPL-2.0 Section 1.7 and Section 3.3 ("Larger Work"),
 this distribution combines MPL-2.0 Covered Software with separate files licensed
 under the Apache License, Version 2.0 (full text bundled in wheel metadata under
-stiff_physics-0.9.0.dist-info/licenses/StiffGIPC/muda/LICENSE).
+stiff_physics-0.9.1.dist-info/licenses/StiffGIPC/muda/LICENSE).
 
 1. Register-Resident MAS Cluster Inverse Kernel
    - File: StiffGIPC/gipc/utils/mas_inverse_sweep48.cuh
@@ -29,3 +29,12 @@ stiff_physics-0.9.0.dist-info/licenses/StiffGIPC/muda/LICENSE).
 4. MPM-Lite Python Reference Subpackage
    - Directory: stiff_physics/liquid/mpmlite/
    - License: Apache License, Version 2.0
+
+5. FP32 Contact Distance Lower-Bound Filter
+   - File: StiffGIPC/gipc/utils/fp32_contact_lower_bound.cuh
+   - Origin: Adapted from spiriMirror/libuipc
+     (src/backends/cuda/utils/distance/float_lower_bound.h, PR #513)
+   - Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+   - License: Apache License, Version 2.0
+   - Modifications: Adapted from Eigen::Vector3f / UIPC_GENERIC to native CUDA
+     double3 / float3 inline functions.
