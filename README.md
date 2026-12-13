@@ -17,7 +17,7 @@ Run it yourself:
 ```bash
 git clone https://github.com/haoxiangNtu/stiff-physics.git
 cd stiff-physics
-pip install https://github.com/haoxiangNtu/stiff-physics/releases/download/v0.9.1/stiff_physics-0.9.1-cp311-cp311-linux_x86_64.whl "polyscope>=2.4,<2.6" scipy h5py
+pip install https://github.com/haoxiangNtu/stiff-physics/releases/download/v0.9.2/stiff_physics-0.9.2-cp311-cp311-linux_x86_64.whl "polyscope>=2.4,<2.6" scipy h5py
 PYTHONPATH=. python examples/case_replay_user_gui.py
 ```
 
@@ -36,9 +36,9 @@ PYTHONPATH=. python examples/case_replay_user_gui.py
 
 ```bash
 # Python 3.11:
-pip install https://github.com/haoxiangNtu/stiff-physics/releases/download/v0.9.1/stiff_physics-0.9.1-cp311-cp311-linux_x86_64.whl
+pip install https://github.com/haoxiangNtu/stiff-physics/releases/download/v0.9.2/stiff_physics-0.9.2-cp311-cp311-linux_x86_64.whl
 # Python 3.12:
-# pip install https://github.com/haoxiangNtu/stiff-physics/releases/download/v0.9.1/stiff_physics-0.9.1-cp312-cp312-linux_x86_64.whl
+# pip install https://github.com/haoxiangNtu/stiff-physics/releases/download/v0.9.2/stiff_physics-0.9.2-cp312-cp312-linux_x86_64.whl
 ```
 
 > **Two release tracks.** `v0.7.x` is the latest (performance) line shown above.
@@ -145,7 +145,34 @@ faces = engine.get_surface_faces()
 |---|---|
 | `Config` | Simulation parameters (time step, material properties, solver settings) |
 | `Engine` | Core simulation engine — load meshes/URDFs, step physics, read results |
+| `BatchedEngine` / `BatchedConfig` | Native B-IPC batched multi-world engine (`B = 1 .. 4,096` parallel environments on one GPU with DLPack zero-copy RL views, bucketed PCG CUDA Graphs, FP32 PCG, and `Refill` asynchronous Newton scheduling) |
+| `BatchedArticulationView` / `BatchedSoftBodyView` | IsaacLab-compatible zero-copy PyTorch GPU views over `BatchedEngine` |
 | `Robot` | Joint-level control for articulated bodies (revolute/prismatic joints) |
+
+### Batched Multi-World Simulation (`BatchedEngine`, v0.9.2+)
+
+```python
+import torch
+from stiff_physics import Engine, Config, BatchedEngine, BatchedConfig
+
+# 1. Build and finalize a single-world template Engine
+template = Engine(Config(dt=0.01, assets_dir="/path/to/your/assets/"))
+# ... load URDFs / rigid ABD / deformable FEM / cloth bodies ...
+template.finalize()
+
+# 2. Replicate across B parallel GPU environments (shared topology, independent CCD & line search)
+batched = BatchedEngine(
+    template,
+    BatchedConfig(num_envs=1024, schedule="refill", use_cuda_graph=True, use_fp32_pcg=True),
+)
+
+# 3. Step physics and read zero-copy PyTorch CUDA tensor views via DLPack
+batched.step()
+q_gpu = batched.dof_pos_tensor(sync=True)          # zero-copy CUDA tensor
+poses_gpu = batched.abd_poses_tensor(sync=True)    # zero-copy CUDA tensor
+```
+
+See `examples/test_batched_bipc.py` for a self-contained end-to-end example and `C1/C2/C3` invariance tests.
 
 ### Config Parameters
 
