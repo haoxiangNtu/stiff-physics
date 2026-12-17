@@ -4,6 +4,22 @@ All notable changes to **stiff-physics** are documented here. This project
 follows the spirit of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and [Semantic Versioning](https://semver.org/).
 
+## [0.9.7] — 2026-12-17
+
+Three accuracy-preserving solver & constitutive optimizations closing the final narrow-scene runtime gaps against `libuipc@40d9d4b1` — verified across 8× NVIDIA H20 (`sm_90`, CUDA 13.1) and RTX 4090 D (`sm_89`, CUDA 12.8) with **zero accuracy degradation** (`0` penetrations, `0` inverted tets, `18 µm–1.77 mm` 300–500-step CoM drift vs `v0.9.6`), lifting the 20-scene full-horizon (`180–500` step) win rate vs strictly 1:1 boundary-aligned `libuipc_aligned` from `14 / 20 (70%)` to **`17 / 20 (85%)`** (plus `D01`, `D01b`, `D02b` nonlinear dihedral cloth wins), **24 / 24 unit tests passing**, and **205 machine-checked Lean 4 + Mathlib theorems/lemmas across 10 modules (`0 sorry`)**.
+
+### Performance, Constitutive Assembly & Contact Conditioning
+- **Precomputed Dihedral Bending Rest Constants & Zero-Stack-Spill `9×9` Orthonormal Helmert SMEM Jacobi SPD Projection:**
+  - Precomputes static per-hinge `(rest_theta, rest_len, l0_sq_over_area)` once at `finalize()` and replaces `Eigen::SelfAdjointEigenSolver<Matrix<double, 12, 12>>` (`7,640 B/thread` local-memory stack spill) with an exact `|dθ| <= 1e-13` rank-1 PSD shortcut + `9×9` orthonormal Helmert subspace cyclic Jacobi EVD in `31.5 KB` static `__shared__` memory (`680 B/thread` stack, `-91.1%`), accelerating nonlinear `Config(bending_model="dihedral")` cloth scenes by **`1.27×–1.67×` mean** and up to **`2.45×` median** on H20 (`D01` `8.65 ms/f`, `1.27×` faster than `libuipc_aligned`; `D05` `4.10 ms/f` with `0.018 mm` CoM drift).
+- **Per-Body / Per-Pair Contact Barrier Stiffness Table (`contact_tabular` Parity) & 2D Codimensional Shell Heterogeneous Mass-Adaptive `κ_b`:**
+  - Added `Config(per_body_kappa=True)`, `engine.set_body_contact_stiffness(body_offset, kappa_scale, ground_kappa_scale=None)`, and `engine.set_pair_contact_stiffness(body_a, body_b, kappa_scale)` with series-compliance pair composition `Φ(a, b) = min(s_a, s_b)` wired identically across all 12 contact energy, line-search trial energy, gradient, Hessian, friction normal-force `λ`, and force-export kernels, plus automatic 2D shell mass-adaptive scaling with self-healing gap guard (`L12` `case_17_table_cloth.py` PCG iterations reduced by `12%–20%`).
+- **Zero-Sync Device-Driven BCOO Conversion, Contiguous FEM Suffix MAS Slice & Static-MAS / Fixed-FEM Assembly CUDA Graphs:**
+  - Computes `*d_unique_key_number` and upper-triangular `*d_fem_bcoo_start = lower_bound(sorted_rows, fem_block_offset)` directly on device inside `Converter::_convert_segmented_fast`, eliminating both mid-Newton host `cudaEventSynchronize` readbacks and the 3-kernel `DeviceSelect::Flagged` filter pass, and captures static-topology MAS (`m_mas_asm_graph_exec`) and fixed-slot FEM/Bending/SoftConstraint assembly (`m_fem_hess_graph_exec`) into reusable CUDA Graphs — flipping `L06` (`2.44 ms` vs `uA 3.34 ms`, **`1.37×`**), `L07` (`11.65 ms` vs `uA 12.44 ms`, **`1.07×`**), and `L09` (`36.69 ms` vs `uA 43.76 ms`, **`1.19×`**) to wins on H20.
+
+### Formal Verification & Regression Tests
+- **Lean 4 + Mathlib Formal Proofs:** Added 16 machine-checked theorems in `V097NarrowGapOptimizations.lean` (**205 total theorems/lemmas across 10 modules, `0 sorry`**).
+- **Regression Suite:** Added `examples/test_contact_tabular_and_narrow_opts.py` (**24 / 24** `examples/test_*.py` unit tests passing).
+
 ## [0.9.6] — 2026-12-16
 
 Runtime nonlinear Discrete-Shell dihedral cloth bending (`Config(bending_model="dihedral")`) + full-horizon (`300–500` step) 1:1 boundary-condition-aligned validation & Lean 4 formal verification expansion (**189 theorems/lemmas across 9 modules, 0 `sorry`**).
